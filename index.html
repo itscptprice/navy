@@ -698,20 +698,19 @@ function admCloseModal(){$m('adminModal').classList.remove('show')}
 function admTab(t){ADM.tab=t;$m('adminTabs').innerHTML=[['dash','Dashboard'],['orders','Orders'],['products','Products'],['messages','Messages'],['customers','Customers']].map(([k,l])=>`<button class="${k===t?'on':''}" onclick="admTab('${k}')">${l}${k==='messages'&&unreadCount()?` <span class="cart-count">${unreadCount()}</span>`:''}</button>`).join('');
  const b=$m('adminBody');b.scrollTop=0;
  if(t==='dash')admDash(b);
- else if(t==='orders'){b.innerHTML=`<h2>Orders</h2><div class="adm-bar"><input id="oq" type="search" placeholder="Search by order no., customer, email, phone or address" value="${esc(ADM.oq)}"><select id="os">${['All',...STATUSES].map(s=>`<option${s===ADM.os?' selected':''}>${s}</option>`).join('')}</select>${expBtns('orders')}</div><div id="admList"></div>`;
+ else if(t==='orders'){b.innerHTML=`<h2>Orders</h2><div class="adm-bar"><input id="oq" type="search" placeholder="Search by order no., customer, email, phone or address" value="${esc(ADM.oq)}"><select id="os">${['All',...STATUSES].map(s=>`<option${s===ADM.os?' selected':''}>${s}</option>`).join('')}</select></div><div id="admList"></div>`;
   $m('oq').oninput=e=>{ADM.oq=e.target.value;admOrderList()};$m('os').onchange=e=>{ADM.os=e.target.value;admOrderList()};admOrderList()}
- else if(t==='products'){b.innerHTML=`<h2>Products</h2><div class="adm-bar"><input id="pq" type="search" placeholder="Search models by name, class or country" value="${esc(ADM.pq)}"><button class="btn gold" onclick="admProdForm()">+ Add new model</button>${expBtns('products')}</div><div id="admList"></div>`;
+ else if(t==='products'){b.innerHTML=`<h2>Products</h2><div class="adm-bar"><input id="pq" type="search" placeholder="Search models by name, class or country" value="${esc(ADM.pq)}"><button class="btn gold" onclick="admProdForm()">+ Add new model</button></div><div id="admList"></div>`;
   $m('pq').oninput=e=>{ADM.pq=e.target.value;ADM.pn=25;admProdList()};admProdList()}
- else if(t==='messages'){b.innerHTML='<h2>Messages</h2><div class="adm-bar"><span style="flex:1"></span>'+expBtns('messages')+'</div><div id="admList"></div>';admMsgList()}
- else{b.innerHTML=`<h2>Customers</h2><div class="adm-bar"><input id="cq" type="search" placeholder="Search customers by name or email" value="${esc(ADM.cq)}">${expBtns('customers')}</div><div id="admList"></div>`;
+ else if(t==='messages'){b.innerHTML='<h2>Messages</h2><div id="admList"></div>';admMsgList()}
+ else{b.innerHTML=`<h2>Customers</h2><div class="adm-bar"><input id="cq" type="search" placeholder="Search customers by name or email" value="${esc(ADM.cq)}"><button class="btn danger" onclick="admDelAllCust()">Delete all customers</button></div><div id="admList"></div>`;
   $m('cq').oninput=e=>{ADM.cq=e.target.value;admCustList()};admCustList()}}
 function admDash(b){const os=allOrders(),live=os.filter(o=>o.status!=='Cancelled'),rev=live.reduce((t,o)=>t+o.total,0),pend=os.filter(o=>o.status==='Pending').length,low=products.filter(p=>p.stock<=3).sort((a,c)=>a.stock-c.stock);
  const sold={};live.forEach(o=>o.lines.forEach(l=>sold[l.name]=(sold[l.name]||0)+l.qty));const top=Object.entries(sold).sort((a,c)=>c[1]-a[1]).slice(0,5);
  b.innerHTML=`<h2>Dashboard</h2><div class="adm-cards"><div class="adm-card"><span>Revenue</span><strong>${money(rev)}</strong></div><div class="adm-card"><span>Orders</span><strong>${os.length}</strong></div><div class="adm-card"><span>Pending orders</span><strong>${pend}</strong></div><div class="adm-card"><span>Customers</span><strong>${customers().length}</strong></div><div class="adm-card"><span>Products</span><strong>${products.length}</strong></div><div class="adm-card"><span>Low / out of stock</span><strong>${low.length}</strong></div></div>
  <div class="adm-cols"><div class="adm-box"><h3>Recent orders</h3>${os.slice(0,6).map(o=>`<div class="adm-row"><span><strong>${esc(o.ref)}</strong> <small>${esc(o.cname)}</small></span><span>${money(o.total)} · ${o.status}</span></div>`).join('')||'<small>No orders yet. Place one from a customer account.</small>'}</div>
  <div class="adm-box"><h3>Low stock</h3>${low.slice(0,8).map(p=>`<div class="adm-row"><span>${p.name}</span><span class="${p.stock===0?'low':''}">${p.stock===0?'Sold out':p.stock+' left'}</span></div>`).join('')||'<small>All models are well stocked.</small>'}</div></div>
- <div class="adm-box"><h3>Best sellers</h3>${top.map(([n,q])=>`<div class="adm-row"><span>${n}</span><span>${q} sold</span></div>`).join('')||'<small>No sales yet.</small>'}</div>
- <div class="adm-box"><h3>Export database</h3><p style="color:var(--muted);margin:0 0 10px;font-size:.9rem">Download your data as one Excel workbook (a sheet for each table), or as separate CSV files.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn gold" onclick="admExport('all','xlsx')">⬇ Everything (Excel)</button><button class="btn" onclick="admExport('orders','csv',1)">Orders CSV</button><button class="btn" onclick="admExport('customers','csv',1)">Customers CSV</button><button class="btn" onclick="admExport('products','csv',1)">Products CSV</button><button class="btn" onclick="admExport('messages','csv',1)">Messages CSV</button><button class="btn" onclick="admExport('banlog','csv',1)">Ban history CSV</button></div></div>`}
+ <div class="adm-box"><h3>Best sellers</h3>${top.map(([n,q])=>`<div class="adm-row"><span>${n}</span><span>${q} sold</span></div>`).join('')||'<small>No sales yet.</small>'}</div>`}
 function admOrderList(){const q=ADM.oq.toLowerCase(),box=$m('admList');
  const os=allOrders().filter(o=>(ADM.os==='All'||o.status===ADM.os)&&(!q||(o.ref+' '+o.cname+' '+o.email+' '+o.phone+' '+o.address).toLowerCase().includes(q)));
  box.innerHTML=os.length?os.map(o=>{const c=o.customer||{};return `<article class="adm-order"><div class="adm-oh"><div><strong>${esc(o.ref)}</strong><small>${fmtD(o.createdAt)}</small></div><div><b>${esc(o.cname)}</b><small>${esc(o.email)}</small></div><div class="adm-tot">${money(o.total)}</div><select class="st-${o.status}" data-email="${esc(o.email)}" data-ref="${esc(o.ref)}" onchange="admStatus(this)">${STATUSES.map(s=>`<option${s===o.status?' selected':''}>${s}</option>`).join('')}</select></div><div class="adm-ol">${o.lines.map(l=>`<div><span>${l.qty}× ${l.name}</span><span>${money(l.price*l.qty)}</span></div>`).join('')}</div>${o.payment?`<div class="adm-ship">Payment: <b>${esc(o.payment.label)}</b>${o.payment.ref?' · Ref: '+esc(o.payment.ref):''}${o.payment.last4?' · '+esc(o.payment.brand)+' •••• '+esc(o.payment.last4):''} · <select data-email="${esc(o.email)}" data-ref="${esc(o.ref)}" onchange="admPay(this)" style="padding:4px 8px;border:1px solid var(--line);border-radius:4px">${PAY_STATUS.map(s=>`<option${s===o.payment.status?' selected':''}>${s}</option>`).join('')}</select></div>`:''}<div class="adm-ship"><b>Phone:</b> ${esc(o.phone||'—')} &nbsp;·&nbsp; <b>Address:</b> ${esc(o.address||'—')}</div></article>`}).join(''):'<div class="empty">No orders match.</div>'}
@@ -726,7 +725,7 @@ function admProdList(){const q=ADM.pq.toLowerCase(),box=$m('admList');
  box.innerHTML=ps.length?`<div class="adm-tblwrap"><table class="adm-tbl"><thead><tr><th>Model</th><th>Class</th><th>Country</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody>${shown.map(p=>`<tr><td><strong>${p.name}</strong></td><td>${p.class}</td><td>${p.country}</td><td>${money(p.price)}</td><td class="${p.stock<=3?'low':''}">${p.stock===0?'Sold out':p.stock}</td><td class="act"><button class="btn" onclick="admProdForm(${p.id})">Edit</button> <button class="btn danger" onclick="admDel(${p.id})">Delete</button></td></tr>`).join('')}</tbody></table></div><p class="adm-more"><small>Showing ${shown.length} of ${ps.length}</small>${ps.length>shown.length?' <button class="btn" onclick="ADM.pn+=50;admProdList()">Show more</button>':''}</p>`:'<div class="empty">No models match.</div>'}
 function admCustList(){const q=ADM.cq.toLowerCase(),box=$m('admList'),os=allOrders();
  const cs=customers().filter(u=>!q||((u.name||'')+' '+u.email).toLowerCase().includes(q)).sort((a,c)=>(c.created||0)-(a.created||0));
- box.innerHTML=cs.length?`<div class="adm-tblwrap"><table class="adm-tbl"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Joined</th><th>Orders</th><th>Spent</th><th>Status</th><th></th></tr></thead><tbody>${cs.map(u=>{const mine=os.filter(o=>o.email===u.email&&o.status!=='Cancelled');return `<tr><td><strong>${esc(u.name||'—')}</strong></td><td>${esc(u.email)}</td><td>${esc(u.phone||'—')}</td><td>${esc(u.address||'—')}</td><td>${u.created?new Date(u.created).toLocaleDateString('en-PH',{dateStyle:'medium'}):'—'}</td><td>${mine.length}</td><td>${money(mine.reduce((t,o)=>t+o.total,0))}</td><td>${banBadge(u)}</td><td class="act"><button class="btn${u.bannedUntil>Date.now()?'':' danger'}" data-email="${esc(u.email)}" onclick="admBanForm(this.dataset.email)">${u.bannedUntil>Date.now()?'Manage':'Suspend'}</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No customers yet. Create one with “Sign in → Create an account”.</div>'}
+ box.innerHTML=cs.length?`<div class="adm-tblwrap"><table class="adm-tbl"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Joined</th><th>Orders</th><th>Spent</th><th></th></tr></thead><tbody>${cs.map(u=>{const mine=os.filter(o=>o.email===u.email&&o.status!=='Cancelled');return `<tr><td><strong>${esc(u.name||'—')}</strong></td><td>${esc(u.email)}</td><td>${esc(u.phone||'—')}</td><td>${esc(u.address||'—')}</td><td>${u.created?new Date(u.created).toLocaleDateString('en-PH',{dateStyle:'medium'}):'—'}</td><td>${mine.length}</td><td>${money(mine.reduce((t,o)=>t+o.total,0))}</td><td class="act"><button class="btn danger" data-email="${esc(u.email)}" onclick="admDelCust(this)">Delete</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No customers yet. Create one with “Sign in → Create an account”.</div>'}
 function admProdForm(id){const p=id?products.find(x=>x.id===id):null,c=$m('adminModalCard'),classes=[...new Set(products.map(x=>x.class))].sort();
  c.innerHTML=`<button class="close" style="float:right" onclick="admCloseModal()" aria-label="Close">✕</button><h3>${p?'Edit model':'Add new model'}</h3><form id="pForm" novalidate>
  <label for="fName">Model name</label><input id="fName" maxlength="80">
@@ -950,9 +949,8 @@ const wipeCache=()=>{Object.keys(users()).forEach(e=>LS.del(okey(e)));LS.del('na
 async function sbProducts(){const rows=await sb('/rest/v1/products?select=*&order=id');
  const ps=rows.map(r=>({id:r.id,name:esc(r.name),class:r.ship_type,country:r.country,navy:esc(r.navy||''),year:r.year||'',scale:r.scale||'1:700',price:+r.price,stock:r.stock,desc:esc(r.description||''),tags:(r.tags||[]).map(esc),shape:'cr'}));
  products.length=0;products.push(...ps);const sel=$a('classFilter');if(sel){const v=sel.value;sel.textContent='';buildClassFilter();sel.value=v||'All'}render();updateCart()}
-async function sbHydrate(){const uid=SBS.user.id,prof=p=>({name:p.name,email:p.email,phone:p.phone,address:p.address,role:p.role,created:Date.parse(p.created_at),uid:p.id,bannedUntil:p.banned_until?Date.parse(p.banned_until):0,banReason:p.ban_reason||'',salt:'',hash:''});
+async function sbHydrate(){const uid=SBS.user.id,prof=p=>({name:p.name,email:p.email,phone:p.phone,address:p.address,role:p.role,created:Date.parse(p.created_at),uid:p.id,salt:'',hash:''});
  const me=(await sb('/rest/v1/profiles?id=eq.'+uid+'&select=*'))[0];if(!me)throw new Error('Your profile was not found. Please contact the shop.');
- if(me.role!=='admin'&&me.banned_until&&Date.parse(me.banned_until)>Date.now()){const be=new Error(banText(Date.parse(me.banned_until),me.ban_reason));be.banned=true;throw be}
  const all={};all[me.email]=prof(me);if(me.role==='admin')(await sb('/rest/v1/profiles?select=*&order=created_at.desc')).forEach(p=>all[p.email]=prof(p));
  Object.keys(users()).forEach(e=>LS.del(okey(e)));LS.set('na_users',all);
  const byId={};Object.values(all).forEach(u=>byId[u.uid]=u.email);const per={};
@@ -973,13 +971,13 @@ function sbForm(kind){return async e=>{e.preventDefault();const g=id=>$a(id)?$a(
    if(!j.access_token){err.textContent='Account created. Please confirm your email, then sign in.';return}sbSession(j,keep)}
   else{if(!pw)throw new Error('Please enter your password.');btn.disabled=true;sbSession(await sb('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw}}),keep)}
   const u=await sbHydrate();loginAs(u,keep);AUTH_NOTE='';closeAuth()}
- catch(x){if(x.banned){SBS=null;sbSave();wipeCache()}err.textContent=/invalid login|invalid_credentials/i.test(x.message)?'Incorrect email or password.':/already registered/i.test(x.message)?'An account with this email already exists. Try signing in.':x.message}
+ catch(x){err.textContent=/invalid login|invalid_credentials/i.test(x.message)?'Incorrect email or password.':/already registered/i.test(x.message)?'An account with this email already exists. Try signing in.':x.message}
  finally{if(btn)btn.disabled=false}}}
 async function sbSaveProfile(e){e.preventDefault();const name=$a('aName').value.trim(),phone=$a('aPhone').value.trim(),address=$a('aAddr').value.trim(),ok=$a('authOk');
  try{await sb('/rest/v1/profiles?id=eq.'+SBS.user.id,{method:'PATCH',body:{name,phone,address}});const all=users(),u=all[CUR.email];Object.assign(u,{name,phone,address});LS.set('na_users',all);CUR=u;setAccountBtn();$a('acctHi').textContent='Hi, '+(name||'collector');ok.textContent='Profile saved.'}catch(x){ok.textContent='Could not save: '+x.message}}
 const _raSb=renderAuth;
 function sbPatchAuth(v){const f=$a('authForm');if(!f)return;if(v==='in')f.onsubmit=sbForm('in');else if(v==='up')f.onsubmit=sbForm('up');else if(CUR)f.onsubmit=sbSaveProfile}
-renderAuth=function(v){_raSb(v);sbPatchAuth(v);if(v!=='in'&&v!=='up'&&SBS)sbHydrate().then(()=>{if($a('ordersList')){_raSb(v);sbPatchAuth(v)}}).catch(e=>{if(e&&e.banned){logout();openAuth('in',e.message)}})};
+renderAuth=function(v){_raSb(v);sbPatchAuth(v);if(v!=='in'&&v!=='up'&&SBS)sbHydrate().then(()=>{if($a('ordersList')){_raSb(v);sbPatchAuth(v)}}).catch(()=>{})};
 const _loSb=logout;logout=function(){if(SBS)fetch(SB+'/auth/v1/logout',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBS.access_token}}).catch(()=>{});SBS=null;sbSave();wipeCache();_loSb()};
 /* admin actions -> database */
 persist=function(p){if(!SBS||!CUR||CUR.role!=='admin')return;const row={name:unesc(p.name),country:p.country,ship_type:p.class,year:p.year===''?null:(+p.year||null),scale:p.scale,price:p.price,stock:p.stock,description:unesc(p.desc||''),navy:unesc(p.navy||''),tags:(p.tags||[]).map(unesc)};
@@ -999,100 +997,10 @@ forgotView=function(){const c=$a('authCard');c.innerHTML=X+'<h3>Reset password</
  $a('authCard').innerHTML=X+'<h3>Choose a new password</h3><form id="npForm" novalidate><label for="npPw">New password</label><input id="npPw" type="password" autocomplete="new-password" maxlength="100"><button class="btn gold" type="submit">Save password</button><p class="auth-err" id="npErr" role="alert"></p></form>';
  $a('npForm').onsubmit=async e=>{e.preventDefault();const pw=$a('npPw').value,er=$a('npErr');er.style.color='';if(pw.length<8){er.textContent='Password must be at least 8 characters.';return}
   try{const r=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apikey:SBK,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({password:pw})});if(!r.ok)throw new Error(((await r.json()).msg)||'Could not save the password');er.style.color='var(--green)';er.textContent='Password changed. You can sign in now.'}catch(x){er.textContent=x.message}}}}
-/* ===================== ADMIN: suspend / ban accounts ===================== */
-const isPerm=ms=>new Date(ms).getFullYear()>=9000;
-const fdt=t=>{if(!t||isNaN(t))return'';const d=new Date(t),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
-function banText(ms,reason){return 'This account is '+(isPerm(ms)?'permanently banned':'suspended until '+fdt(ms))+'. Reason: '+(reason||'not given')+'. Please contact the shop if you think this is a mistake.'}
-function banBadge(u){if(!(u.bannedUntil>Date.now()))return'<span style="color:var(--green);font-weight:700">Active</span>';
- return'<span style="color:var(--danger);font-weight:700">'+(isPerm(u.bannedUntil)?'Banned':'Timed out')+'</span><br><small>'+(isPerm(u.bannedUntil)?'permanent':'until '+esc(fdt(u.bannedUntil)))+'</small>'}
-function admBanForm(email){const u=users()[email];if(!u||!u.uid)return;const on=u.bannedUntil>Date.now(),c=$m('adminModalCard');
- const opts=[['1h','Timeout: 1 hour'],['6h','Timeout: 6 hours'],['24h','Timeout: 24 hours'],['3d','Timeout: 3 days'],['7d','Timeout: 7 days'],['30d','Timeout: 30 days'],['custom','Timeout: until a date I choose'],['perm','Permanent ban']];
- c.innerHTML='<button class="close" style="float:right" onclick="admCloseModal()" aria-label="Close">✕</button><h3>'+(on?'Account suspended':'Suspend account')+'</h3><p style="color:var(--muted);margin:0">'+esc(u.name||'—')+' · '+esc(u.email)+'</p>'
-  +(on?'<div class="pm-note" style="margin:12px 0"><strong>'+(isPerm(u.bannedUntil)?'Permanently banned':'Timed out until '+esc(fdt(u.bannedUntil)))+'</strong><br>Reason: '+esc(u.banReason||'—')+'<br><button class="btn" id="banLift" type="button" style="margin-top:8px">Lift suspension now</button></div>':'')
-  +'<form id="banForm" novalidate><label for="banDur">'+(on?'Change to':'Duration')+'</label><select id="banDur" style="width:100%;padding:14px;border-radius:8px">'+opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select>'
-  +'<div id="banCustomWrap" style="display:none"><label for="banCustom">Suspended until</label><input id="banCustom" type="datetime-local"></div>'
-  +'<label for="banWhy">Reason (saved in the ban history)</label><textarea id="banWhy" rows="3" maxlength="300"></textarea>'
-  +'<button class="btn danger" type="submit" style="margin-top:14px">'+(on?'Update suspension':'Suspend account')+'</button><p class="auth-err" id="banErr" role="alert"></p></form>'
-  +'<h4>History</h4><div id="banHist"><small>Loading…</small></div>';
- $m('banDur').onchange=e=>{$m('banCustomWrap').style.display=e.target.value==='custom'?'block':'none'};
- const done=async msg=>{await sbHydrate();admCloseModal();admCustList();toast(msg,true)};
- if(on)$m('banLift').onclick=async()=>{try{await sb('/rest/v1/rpc/admin_set_ban',{method:'POST',body:{p_user:u.uid,p_until:null,p_reason:'Lifted by admin'}});await done('Suspension lifted.')}catch(x){$m('banErr').textContent=x.message}};
- $m('banForm').onsubmit=async e=>{e.preventDefault();const err=$m('banErr'),d=$m('banDur').value,why=$m('banWhy').value.trim();err.textContent='';
-  if(why.length<3){err.textContent='Please write a reason (at least 3 characters).';return}
-  const MS={'1h':36e5,'6h':216e5,'24h':864e5,'3d':2592e5,'7d':6048e5,'30d':2592e6};let until;
-  if(d==='perm')until=new Date('9999-12-31T00:00:00Z');
-  else if(d==='custom'){const v=$m('banCustom').value;until=v?new Date(v):null;if(!until||isNaN(until)||until<=Date.now()){err.textContent='Please choose a date and time in the future.';return}}
-  else until=new Date(Date.now()+MS[d]);
-  if(!confirm((d==='perm'?'Permanently ban ':'Suspend ')+u.email+(d==='perm'?'?':' until '+fdt(until)+'?')))return;
-  try{await sb('/rest/v1/rpc/admin_set_ban',{method:'POST',body:{p_user:u.uid,p_until:until.toISOString(),p_reason:why}});await done(d==='perm'?'Account banned.':'Account suspended until '+fdt(until)+'.')}
-  catch(x){err.textContent=/function|schema cache/i.test(x.message)?'The ban feature is not set up in the database yet. Run naval_arsenal_ban.sql in Supabase first.':x.message}};
- sb('/rest/v1/ban_log?user_id=eq.'+u.uid+'&select=*&order=created_at.desc&limit=20').then(rows=>{$m('banHist').innerHTML=rows.length?rows.map(r=>'<div style="border-top:1px solid var(--line);padding:6px 0;font-size:.88rem"><strong>'+esc(r.action)+'</strong> · '+esc(fdt(Date.parse(r.created_at)))+(r.until&&r.action==='Suspended'?' · until '+(isPerm(Date.parse(r.until))?'permanent':esc(fdt(Date.parse(r.until)))):'')+'<br><span style="color:var(--muted)">'+esc(r.reason||'—')+' (by '+esc(r.by_admin||'admin')+')</span></div>').join(''):'<small>No suspensions yet.</small>'}).catch(()=>{$m('banHist').innerHTML='<small>History is not available yet.</small>'});
- $m('adminModal').classList.add('show')}
-
-/* ===================== ADMIN: export to Excel / CSV ===================== */
-const expBtns=k=>'<button class="btn" type="button" onclick="admExport(\''+k+'\',\'xlsx\')">⬇ Excel</button><button class="btn" type="button" onclick="admExport(\''+k+'\',\'csv\')">⬇ CSV</button>';
-const banStatusText=u=>u.bannedUntil>Date.now()?(isPerm(u.bannedUntil)?'Banned (permanent)':'Timed out'):'Active';
-async function admTable(kind,full){const cl=unesc;
- if(kind==='orders'||kind==='items'){const q=(ADM.oq||'').toLowerCase();let os=allOrders();
-  if(!full)os=os.filter(o=>(ADM.os==='All'||o.status===ADM.os)&&(!q||(o.ref+' '+o.cname+' '+o.email+' '+o.phone+' '+o.address).toLowerCase().includes(q)));
-  if(kind==='items'){const rows=[];os.forEach(o=>o.lines.forEach(l=>rows.push([o.ref,fdt(o.createdAt),o.email,cl(l.name),l.qty,l.price,l.price*l.qty,o.status])));
-   return{name:'Order items',head:['Order no.','Date','Customer email','Product','Quantity','Unit price (PHP)','Line total (PHP)','Order status'],rows}}
-  return{name:'Orders',head:['Order no.','Date','Customer','Email','Phone','Address','Items','Quantity','Total (PHP)','Order status','Payment method','Payment status','Payment reference','Card'],
-   rows:os.map(o=>[o.ref,fdt(o.createdAt),o.cname,o.email,o.phone,o.address,o.lines.map(l=>l.qty+'x '+cl(l.name)).join('; '),o.lines.reduce((t,l)=>t+l.qty,0),o.total,o.status,o.payment?o.payment.label:'',o.payment?o.payment.status:'',(o.payment&&o.payment.ref)||'',o.payment&&o.payment.last4?(o.payment.brand||'Card')+' ****'+o.payment.last4:''])}}
- if(kind==='customers'){const q=(ADM.cq||'').toLowerCase(),os=allOrders();
-  const cs=customers().filter(u=>full||!q||((u.name||'')+' '+u.email).toLowerCase().includes(q)).sort((a,b)=>(b.created||0)-(a.created||0));
-  return{name:'Customers',head:['Name','Email','Phone','Address','Joined','Orders','Spent (PHP)','Account status','Suspended until','Reason'],
-   rows:cs.map(u=>{const mine=os.filter(o=>o.email===u.email&&o.status!=='Cancelled'),on=u.bannedUntil>Date.now();
-    return[u.name||'',u.email,u.phone||'',u.address||'',fdt(u.created),mine.length,mine.reduce((t,o)=>t+o.total,0),banStatusText(u),on&&!isPerm(u.bannedUntil)?fdt(u.bannedUntil):'',on?(u.banReason||''):'']})}}
- if(kind==='products'){const q=(ADM.pq||'').toLowerCase(),ps=products.filter(p=>full||!q||[p.name,p.class,p.country].join(' ').toLowerCase().includes(q));
-  return{name:'Products',head:['ID','Model','Class','Country','Year','Scale','Price (PHP)','Stock','Description'],rows:ps.map(p=>[p.id,cl(p.name),cl(p.class),p.country,p.year?+p.year||String(p.year):'',p.scale,p.price,p.stock,cl(p.desc)])}}
- if(kind==='messages')return{name:'Messages',head:['Date','Name','Email','Message','Read'],rows:msgs().map(m=>[fdt(m.createdAt),m.name,m.email,m.text,m.read?'Yes':'No'])};
- const byId={};Object.values(users()).forEach(u=>byId[u.uid]=u.email);let rows=[];
- try{rows=(await sb('/rest/v1/ban_log?select=*&order=created_at.desc&limit=5000')).map(r=>[fdt(Date.parse(r.created_at)),byId[r.user_id]||r.user_id,r.action,r.until&&r.action==='Suspended'?(isPerm(Date.parse(r.until))?'Permanent':fdt(Date.parse(r.until))):'',r.reason||'',r.by_admin||''])}catch(e){}
- return{name:'Ban history',head:['Date','Account','Action','Until','Reason','By admin'],rows}}
-const CRC_T=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
-function zipStore(files,mime){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
- files.forEach(f=>{const nm=enc.encode(f.name),data=enc.encode(f.text),crc=crc32(data),sz=data.length;
-  const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),...u16(0)]);
-  parts.push(lh,nm,data);
-  cd.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
-  off+=lh.length+nm.length+sz});
- let cds=0;cd.forEach(x=>cds+=x.length);
- return new Blob([...parts,...cd,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cds),...u32(off),0,0])],{type:mime})}
-const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
-const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-function sheetXml(t){const rows=[t.head,...t.rows],last=colName(t.head.length-1)+rows.length;
- const w=t.head.map((h,c)=>Math.min(60,Math.max(String(h).length+2,...t.rows.slice(0,300).map(r=>String(r[c]==null?'':r[c]).length+2))));
- let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+w.map((v,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+v+'" customWidth="1"/>').join('')+'</cols><sheetData>';
- rows.forEach((r,ri)=>{x+='<row r="'+(ri+1)+'">';r.forEach((v,ci)=>{const ref=colName(ci)+(ri+1);
-  if(typeof v==='number'&&isFinite(v))x+='<c r="'+ref+'"><v>'+v+'</v></c>';
-  else{const sv=v==null?'':String(v);if(sv==='')return;x+='<c r="'+ref+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t xml:space="preserve">'+xe(sv)+'</t></is></c>'}});x+='</row>'});
- return x+'</sheetData>'+(t.rows.length?'<autoFilter ref="A1:'+last+'"/>':'')+'</worksheet>'}
-function buildXlsx(tables){const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
- const names=[];tables.forEach(t=>{let n=t.name.replace(/[\\\/?*\[\]:]/g,' ').slice(0,31),k=2;while(names.includes(n))n=n.slice(0,28)+' '+k++;names.push(n)});
- const files=[
-  {name:'[Content_Types].xml',text:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+tables.map((t,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'},
-  {name:'_rels/.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-  {name:'xl/workbook.xml',text:H+'<workbook xmlns="'+NS+'" xmlns:r="'+R+'"><sheets>'+names.map((n,i)=>'<sheet name="'+xe(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'},
-  {name:'xl/_rels/workbook.xml.rels',text:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+tables.map((t,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+R+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(tables.length+1)+'" Type="'+R+'/styles" Target="styles.xml"/></Relationships>'},
-  {name:'xl/styles.xml',text:H+'<styleSheet xmlns="'+NS+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'}];
- tables.forEach((t,i)=>files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',text:sheetXml(t)}));
- return zipStore(files,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
-function buildCsv(t){const q=v=>{let x=v==null?'':String(v);if(typeof v!=='number'&&/^[=+\-@\t\r]/.test(x))x="'"+x;return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
- return new Blob(['\ufeff'+[t.head,...t.rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})}
-function dlFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-async function admExport(kind,fmt,full){if(!CUR||CUR.role!=='admin')return;
- try{const kinds=kind==='all'?['orders','items','customers','products','messages','banlog']:[kind],tables=[];for(const k of kinds)tables.push(await admTable(k,kind==='all'||!!full));
-  const stamp=new Date().toISOString().slice(0,10),base='NavalArsenal_'+(kind==='all'?'Database':tables[0].name.replace(/\W+/g,''))+'_'+stamp,n=tables.reduce((t,x)=>t+x.rows.length,0);
-  if(fmt==='csv')dlFile(buildCsv(tables[0]),base+'.csv');else dlFile(buildXlsx(tables),base+'.xlsx');
-  toast('Exported '+n+' row'+(n===1?'':'s')+' to '+(fmt==='csv'?'CSV':'Excel')+'.',true)}
- catch(x){toast('Export failed: '+x.message,false)}}
-
 /* start-up: load products, restore the session */
 (async()=>{try{const raw=localStorage.getItem('na_sb')||sessionStorage.getItem('na_sb');if(raw)SBS=JSON.parse(raw)}catch(e){}
  try{await sbProducts()}catch(e){console.warn('Could not load products from the database:',e.message)}
- if(SBS){try{const u=await sbHydrate();CUR=u;cart={...LS.get(ckey(u.email),{})};setAccountBtn();updateCart()}catch(e){SBS=null;sbSave();wipeCache();CUR=null;cart={};setAccountBtn();updateCart();if(e&&e.banned)openAuth('in',e.message)}}
+ if(SBS){try{const u=await sbHydrate();CUR=u;cart={...LS.get(ckey(u.email),{})};setAccountBtn();updateCart()}catch(e){SBS=null;sbSave();wipeCache();CUR=null;cart={};setAccountBtn();updateCart()}}
  else{wipeCache();CUR=null;setAccountBtn()}})();
 </script>
 </body>
